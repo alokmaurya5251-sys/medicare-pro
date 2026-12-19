@@ -35,8 +35,4 @@ A full-stack MERN (MongoDB, Express, React, Node.js) Doctor Management & Appoint
    - Frontend: `http://localhost:5173`
    - Backend API: `http://localhost:5001`
 
-## Demo Credentials (Password: `Password@123`)
 
-- **Admin**: `admin@medicare.com`
-- **Doctor**: `doctor@medicare.com`
-- **Patient**: `patient@medicare.com`
