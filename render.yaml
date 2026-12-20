@@ -3,7 +3,7 @@ services:
     name: medicare-pro
     runtime: node
     plan: free
-    buildCommand: npm run install-all && npm run build
+    buildCommand: npm install --include=dev && npm --prefix backend install && npm --prefix frontend install --include=dev && npm run build
     startCommand: NODE_ENV=production npm --prefix backend start
     envVars:
       - key: NODE_ENV
