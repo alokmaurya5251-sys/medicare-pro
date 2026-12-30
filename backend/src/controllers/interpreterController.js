@@ -24,8 +24,9 @@ const translateViaGoogle = async (text, sl, tl) => {
 };
 
 const translateViaMyMemory = async (text, sl, tl) => {
-  const source = sl === 'auto' ? 'en' : sl === 'mwr' ? 'hi' : sl;
-  const target = tl === 'mwr' ? 'hi' : tl;
+  const fallbackMap = { mwr: 'hi', bho: 'hi', mai: 'hi' };
+  const source = sl === 'auto' ? 'en' : fallbackMap[sl] || sl;
+  const target = fallbackMap[tl] || tl;
   const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
     text
   )}&langpair=${encodeURIComponent(`${source}|${target}`)}`;

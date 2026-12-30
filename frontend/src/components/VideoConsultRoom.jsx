@@ -7,6 +7,7 @@ import {
   MicOff,
   PhoneOff,
   Languages,
+  Captions,
   X,
   User as UserIcon,
   Radio,
@@ -25,6 +26,8 @@ const VideoConsultRoom = ({ isOpen, onClose, appointment, currentUser }) => {
   const [micEnabled, setMicEnabled] = useState(true);
   const [camEnabled, setCamEnabled] = useState(true);
   const [showInterpreter, setShowInterpreter] = useState(true);
+  const [captionsEnabled, setCaptionsEnabled] = useState(true);
+  const [liveCaption, setLiveCaption] = useState(null);
   const [callStatus, setCallStatus] = useState('Initializing camera & mic...');
   const [remoteConnected, setRemoteConnected] = useState(false);
 
@@ -33,6 +36,20 @@ const VideoConsultRoom = ({ isOpen, onClose, appointment, currentUser }) => {
   const localStreamRef = useRef(null);
   const pcRef = useRef(null);
   const socketRef = useRef(null);
+  const captionTimerRef = useRef(null);
+
+  const handleNewTranslatedMessage = (msg) => {
+    setLiveCaption({
+      speaker: msg.senderName || (msg.senderRole === 'doctor' ? 'Doctor' : 'Patient'),
+      translated: msg.displayText || msg.translatedText || msg.originalText,
+      original: msg.originalText,
+      isMine: msg.isMine,
+    });
+    if (captionTimerRef.current) clearTimeout(captionTimerRef.current);
+    captionTimerRef.current = setTimeout(() => {
+      setLiveCaption(null);
+    }, 10000);
+  };
 
   useEffect(() => {
     if (!isOpen || !appointment?._id) return;
@@ -227,6 +244,19 @@ const VideoConsultRoom = ({ isOpen, onClose, appointment, currentUser }) => {
           <div className="flex items-center gap-2">
             <button
               type="button"
+              onClick={() => setCaptionsEnabled((v) => !v)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border ${
+                captionsEnabled
+                  ? 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40'
+                  : 'bg-slate-800 text-slate-300 border-slate-700'
+              }`}
+              title="Toggle live translated subtitles on video"
+            >
+              <Captions className="w-3.5 h-3.5" />
+              {captionsEnabled ? 'Captions On' : 'Captions Off'}
+            </button>
+            <button
+              type="button"
               onClick={() => setShowInterpreter((v) => !v)}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition ${
                 showInterpreter
@@ -265,6 +295,28 @@ const VideoConsultRoom = ({ isOpen, onClose, appointment, currentUser }) => {
                   </div>
                   <p className="text-sm font-semibold text-slate-200">{peerName}</p>
                   <p className="text-xs text-slate-400 mt-1">{callStatus}</p>
+                </div>
+              )}
+
+              {/* Live Translated Captions Overlay */}
+              {captionsEnabled && liveCaption && (
+                <div className="absolute bottom-4 left-4 right-44 sm:right-52 pointer-events-none flex justify-start">
+                  <div className="bg-slate-950/85 backdrop-blur-md border border-slate-700/80 rounded-xl px-4 py-2.5 shadow-xl max-w-xl">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-teal-400">
+                        {liveCaption.isMine ? 'You' : liveCaption.speaker}
+                      </span>
+                      <span className="text-[10px] text-slate-400">Live Translation</span>
+                    </div>
+                    <p className="text-sm sm:text-base font-semibold text-white leading-snug">
+                      {liveCaption.translated}
+                    </p>
+                    {liveCaption.original && liveCaption.original !== liveCaption.translated && (
+                      <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+                        {liveCaption.original}
+                      </p>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -322,18 +374,23 @@ const VideoConsultRoom = ({ isOpen, onClose, appointment, currentUser }) => {
             </div>
           </div>
 
-          {/* Docked Realtime Interpreter */}
-          {showInterpreter && (
-            <div className="w-full lg:w-[420px] h-[360px] lg:h-full shrink-0">
-              <RealtimeInterpreter
-                isOpen={isOpen}
-                onClose={() => setShowInterpreter(false)}
-                appointment={appointment}
-                currentUser={currentUser}
-                embedded
-              />
-            </div>
-          )}
+          {/* Docked Realtime Interpreter (kept mounted so live captions work even when panel is hidden) */}
+          <div
+            className={
+              showInterpreter
+                ? 'w-full lg:w-[420px] h-[360px] lg:h-full shrink-0'
+                : 'hidden'
+            }
+          >
+            <RealtimeInterpreter
+              isOpen={isOpen}
+              onClose={() => setShowInterpreter(false)}
+              appointment={appointment}
+              currentUser={currentUser}
+              onNewMessage={handleNewTranslatedMessage}
+              embedded
+            />
+          </div>
         </div>
       </div>
     </div>

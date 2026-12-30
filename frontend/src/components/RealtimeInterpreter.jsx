@@ -29,6 +29,12 @@ const LANGUAGES = [
   { code: 'kn-IN', label: 'Kannada (ಕನ್ನಡ)' },
   { code: 'ml-IN', label: 'Malayalam (മലയാളം)' },
   { code: 'pa-IN', label: 'Punjabi (ਪੰਜਾਬੀ)' },
+  { code: 'or-IN', label: 'Odia (ଓଡ଼ିଆ)', speechCode: 'hi-IN' },
+  { code: 'as-IN', label: 'Assamese (অসমীয়া)', speechCode: 'bn-IN' },
+  { code: 'ur-IN', label: 'Urdu (اردو)' },
+  { code: 'bho-IN', label: 'Bhojpuri (भोजपुरी)', speechCode: 'hi-IN' },
+  { code: 'mai-IN', label: 'Maithili (मैथिली)', speechCode: 'hi-IN' },
+  { code: 'ne-NP', label: 'Nepali (नेपाली)' },
   { code: 'es-ES', label: 'Spanish (Español)' },
   { code: 'fr-FR', label: 'French (Français)' },
   { code: 'de-DE', label: 'German (Deutsch)' },
@@ -68,6 +74,7 @@ const RealtimeInterpreter = ({
   appointment,
   currentUser,
   onInsertNotes,
+  onNewMessage,
   embedded = false,
 }) => {
   const defaultMyLang = currentUser?.role === 'doctor' ? 'en-IN' : 'hi-IN';
@@ -95,6 +102,11 @@ const RealtimeInterpreter = ({
   const myLangRef = useRef(myLang);
   const targetLangRef = useRef(targetLang);
   const autoSpeakRef = useRef(autoSpeak);
+  const onNewMessageRef = useRef(onNewMessage);
+
+  useEffect(() => {
+    onNewMessageRef.current = onNewMessage;
+  }, [onNewMessage]);
 
   useEffect(() => {
     myLangRef.current = myLang;
@@ -303,6 +315,15 @@ const RealtimeInterpreter = ({
         if (prev.some((m) => m.id === msg.id)) return prev;
         return [...prev, enriched];
       });
+
+      if (onNewMessageRef.current) {
+        onNewMessageRef.current({
+          ...enriched,
+          isMine,
+          displayText:
+            msg.sourceLang === myLangRef.current ? msg.originalText : displayTranslated,
+        });
+      }
 
       if (!isMine && autoSpeakRef.current) {
         const toSpeak = msg.sourceLang === myLangRef.current ? msg.originalText : displayTranslated;
