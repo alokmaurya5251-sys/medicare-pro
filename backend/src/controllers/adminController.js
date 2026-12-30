@@ -113,7 +113,7 @@ export const createDoctor = async (req, res) => {
       experience: Number(experience) || 1,
       consultationFee: Number(consultationFee) || 500,
       bio: bio || undefined,
-      photoUrl: photoUrl || '',
+      photoUrl: typeof photoUrl === 'string' ? photoUrl.trim() : '',
       availableDays:
         Array.isArray(availableDays) && availableDays.length > 0 ? availableDays : undefined,
       timeSlots: Array.isArray(timeSlots) && timeSlots.length > 0 ? timeSlots : undefined,

@@ -14,6 +14,8 @@ import {
   TrendingUp,
   X,
   ShieldCheck,
+  Camera,
+  Upload,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
@@ -251,7 +253,9 @@ const ManageDoctorsView = () => {
     experience: 5,
     consultationFee: 800,
     bio: '',
+    photoUrl: '',
   });
+  const [photoPreviewError, setPhotoPreviewError] = useState(false);
 
   const loadDoctors = async () => {
     setLoading(true);
@@ -286,13 +290,62 @@ const ManageDoctorsView = () => {
         experience: 5,
         consultationFee: 800,
         bio: '',
+        photoUrl: '',
       });
+      setPhotoPreviewError(false);
       loadDoctors();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to add doctor');
     } finally {
       setCreating(false);
     }
+  };
+
+  const handlePhotoFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select a valid image file');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be smaller than 5MB');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 400;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        setPhotoPreviewError(false);
+        setForm((prev) => ({ ...prev, photoUrl: compressedDataUrl }));
+      };
+      img.onerror = () => {
+        toast.error('Could not process selected image');
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   const handleToggle = async (id) => {
@@ -437,6 +490,63 @@ const ManageDoctorsView = () => {
             </div>
 
             <form onSubmit={handleCreateDoctor} className="space-y-3.5">
+              {/* Doctor Photo Section */}
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <label className="block text-xs font-semibold text-slate-700 mb-2">
+                  Doctor Photo
+                </label>
+                <div className="flex items-center gap-3.5">
+                  {form.photoUrl && !photoPreviewError ? (
+                    <img
+                      src={form.photoUrl}
+                      alt="Doctor preview"
+                      onError={() => setPhotoPreviewError(true)}
+                      className="w-16 h-16 rounded-2xl object-cover border border-slate-200 bg-white shrink-0"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded-2xl bg-teal-50 border border-teal-200 text-teal-600 flex items-center justify-center shrink-0">
+                      <Camera className="w-6 h-6" />
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold cursor-pointer">
+                        <Upload className="w-3.5 h-3.5" />
+                        Upload Photo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handlePhotoFileChange}
+                          className="hidden"
+                        />
+                      </label>
+                      {form.photoUrl && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setForm((prev) => ({ ...prev, photoUrl: '' }));
+                            setPhotoPreviewError(false);
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-medium text-slate-600 cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="url"
+                      value={form.photoUrl.startsWith('data:') ? '' : form.photoUrl}
+                      onChange={(e) => {
+                        setPhotoPreviewError(false);
+                        setForm((prev) => ({ ...prev, photoUrl: e.target.value }));
+                      }}
+                      placeholder="Or paste photo URL (https://...)"
+                      className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
